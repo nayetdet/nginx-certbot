@@ -5,31 +5,34 @@ services:
       dockerfile: Dockerfile
     image: nginx:local
     container_name: nginx
-    depends_on:
-      certbot:
-        condition: service_started
     ports:
       - "80:80"
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?}
-      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?}
       UPSTREAM: ${UPSTREAM:?}
     volumes:
       - certbot_data:/var/www/certbot:ro
       - letsencrypt_data:/etc/letsencrypt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /var/run/nginx.pid && kill -0 $$(cat /var/run/nginx.pid)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     restart: unless-stopped
 
   certbot:
     image: certbot/certbot:latest
     container_name: certbot
+    depends_on:
+      nginx:
+        condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        trap 'exit 0' TERM INT
         while :; do
           certbot renew --webroot -w /var/www/certbot
-          sleep 12h & wait "$$!"
+          sleep 12h
         done
     environment:
       DOMAIN: ${DOMAIN:?}

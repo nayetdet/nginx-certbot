@@ -1,0 +1,24 @@
+services:
+  certbot-init:
+    image: certbot/certbot:latest
+    container_name: certbot-init
+    entrypoint: ["certbot"]
+    command:
+      - certonly
+      - --standalone
+      - --keep-until-expiring
+      - --non-interactive
+      - -d
+      - ${DOMAIN:?}
+      - --email
+      - ${CERTBOT_EMAIL:?}
+      - --agree-tos
+      - --no-eff-email
+    ports:
+      - "80:80"
+    volumes:
+      - letsencrypt_data:/etc/letsencrypt
+    restart: "no"
+
+volumes:
+  letsencrypt_data:
