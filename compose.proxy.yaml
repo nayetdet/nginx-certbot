@@ -32,7 +32,14 @@ services:
     command:
       - |
         while :; do
-          certbot renew --webroot -w /var/www/certbot --deploy-hook 'date +%s > /var/www/certbot/.certificate-renewed'
+          certbot renew \
+            --webroot \
+            --webroot-path /var/www/certbot \
+            --deploy-hook '
+              date +%s > /var/www/certbot/.certificate-renewed.tmp &&
+                mv /var/www/certbot/.certificate-renewed.tmp /var/www/certbot/.certificate-renewed
+            '
+
           sleep 12h
         done
     volumes:
