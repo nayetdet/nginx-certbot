@@ -34,9 +34,6 @@ services:
           certbot renew --webroot -w /var/www/certbot
           sleep 12h
         done
-    environment:
-      DOMAIN: ${DOMAIN:?}
-      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?}
     volumes:
       - certbot_data:/var/www/certbot
       - letsencrypt_data:/etc/letsencrypt
