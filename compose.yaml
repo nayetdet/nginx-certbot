@@ -1,0 +1,44 @@
+services:
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: nginx:local
+    container_name: nginx
+    depends_on:
+      certbot:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?}
+      UPSTREAM: ${UPSTREAM:?}
+    volumes:
+      - certbot_data:/var/www/certbot:ro
+      - letsencrypt_data:/etc/letsencrypt:ro
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: certbot
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        trap 'exit 0' TERM INT
+        while :; do
+          certbot renew --webroot -w /var/www/certbot
+          sleep 12h & wait "$$!"
+        done
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?}
+    volumes:
+      - certbot_data:/var/www/certbot
+      - letsencrypt_data:/etc/letsencrypt
+    restart: unless-stopped
+
+volumes:
+  certbot_data:
+  letsencrypt_data:
