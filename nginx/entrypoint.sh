@@ -1,11 +1,20 @@
 #!/bin/sh
 set -eu
 
-trap 'nginx -s quit 2>/dev/null || true; exit 0' TERM INT
+envsubst '${DOMAIN} ${UPSTREAM}' < /default.conf.template > /etc/nginx/conf.d/default.conf
+nginx -t
 
-while :; do
-  envsubst '${DOMAIN} ${UPSTREAM}' < /default.conf.template > /etc/nginx/conf.d/default.conf
-  nginx -t
-  nginx -s reload 2>/dev/null || nginx
-  sleep 300
-done
+marker=/var/www/certbot/.certificate-renewed
+last_renewal="$(cat "$marker" 2>/dev/null || true)"
+
+(
+  while :; do
+    sleep 300
+    renewal="$(cat "$marker" 2>/dev/null || true)"
+    if [ -n "$renewal" ] && [ "$renewal" != "$last_renewal" ] && nginx -s reload; then
+      last_renewal=$renewal
+    fi
+  done
+) &
+
+exec nginx -g 'daemon off;'

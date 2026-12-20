@@ -19,4 +19,4 @@ docker compose -f compose.init.yaml up --exit-code-from certbot-init
 docker compose -f compose.proxy.yaml up -d --build
 ```
 
-The app is served over HTTPS with HTTP/2 over TCP and HTTP/3 over QUIC/UDP when the client supports it. Port 80 handles ACME challenges and redirects to HTTPS. Certbot renews certificates automatically.
+The app is served over HTTPS with HTTP/2 over TCP and HTTP/3 over QUIC/UDP when the client supports it. Port 80 handles ACME challenges and redirects to HTTPS. Certbot renews certificates automatically; Nginx reloads within five minutes of a successful renewal.
